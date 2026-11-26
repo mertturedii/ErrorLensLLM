@@ -189,6 +189,11 @@ the smallest g that flags at most 1 % of the events in a held-out quarter of tho
 highest share seen there (at least 5 %); the forest threshold is the highest training score. Models retrain every
 30 minutes so that a healthy release's new lines become normal.
 
+A bucket in which no service logged anything is not scored: it means nothing was collected (the collector or the demo
+was down), not that a service went quiet, and the volume rule would flag every service at once. One service going quiet
+while the others keep logging is still a volume anomaly. Training period, retrain interval, minimums, the DeepLog false
+alarm target and floor, and the volume rule's factors are set on the settings screen.
+
 Measured on the demo ([docs/experiments/live-anomaly.md](docs/experiments/live-anomaly.md)): no alarm in 230 healthy
 buckets; a restart of the demo flagged by DeepLog in all three modules (correctly unusual, but no incident); the faulty
 kayit release flagged by DeepLog in all three modules from the first bucket after the release (27 of 27 buckets). The
@@ -293,9 +298,7 @@ every 2 s.
   latest occurrences.
 - **Deployments (`/deploylar`):** the history per module, which ones changed the version (only those can be
   suspected), errors logged under each, and the incident a deployment is suspected of.
-- **Log monitoring (`/izleme`):** the live anomaly score of each module over time against its threshold, each module's
-  model (training period, top-g, thresholds), the latest flagged buckets with the detectors that fired and the unseen
-  templates; then all logs, not only errors: volume by level, error rate per module, the log templates seen in the
+- **Log monitoring (`/izleme`):** all logs, not only errors, with a link to the anomaly screen: volume by level, error rate per module, the log templates seen in the
   window and a searchable tail. The search also takes a trace id or a log id (`#123`), which find their logs whatever
   the time range.
 - **Log rows** on the incident, error group, monitoring and trace screens open on a click to the full event: log id,
@@ -312,7 +315,10 @@ every 2 s.
 - **AI requests (`/yapay-zeka`):** every LLM request with its provider, model, incident, input and output tokens,
   duration and error; usage per provider and model; a request opens to the system prompt, the masked incident text sent
   and the answer.
-- **System settings (`/ayarlar`):** the LLM providers (Claude, Gemini, ChatGPT): on/off, default, model, output limit
+- **System settings (`/ayarlar`, `/ayarlar/{section}`):** a section menu (AI, incidents, root cause, anomaly
+  detection), a status summary of the explanation layer, provider cards, field descriptions with unit, default and
+  allowed range, validation under each field, a bar counting unsaved changes, and a confirmation before a key is
+  deleted. It holds the LLM providers (Claude, Gemini, ChatGPT): on/off, default, model, output limit
   and API key. Keys are stored encrypted with ASP.NET Data Protection (key ring in `~/.errorlens/keys`), shown as their
   first and last four characters and revealed with a button; a key entered here wins over the environment variable.
   The values that used to be constants are here too: incident window and closing time, explanation timing, root cause
@@ -323,8 +329,10 @@ every 2 s.
   Verdicts are stored with the suggestion they judged (`incident_feedback`), which makes them evaluation data for the
   correlator.
 
-Every screen refreshes every 10 s, follows the system light/dark preference (with a toggle), and collapses the side
-menu into a top strip on narrow screens. Stylesheet and script links carry a build version, so a browser does not keep
+Every screen refreshes every 10 s, opens in the dark theme (light theme with the toggle), and collapses the side
+menu into a top strip on narrow screens. The design follows [design-system/errorlensllm/MASTER.md](design-system/errorlensllm/MASTER.md):
+a slate palette, IBM Plex Sans and JetBrains Mono, at least 4.5:1 text contrast, and expandable rows that also open
+with the keyboard. Stylesheet and script links carry a build version, so a browser does not keep
 an old one after an update.
 
 ## Repository layout
@@ -357,6 +365,7 @@ an old one after an update.
 - [x] Evaluation with fault injection scenarios (top-k root cause accuracy)
 - [x] Request trace screen, full log details, search by trace id and log id
 - [x] Settings screen (LLM providers with encrypted keys, tunable values), AI request log, ChatGPT provider
+- [ ] Local LLM (Ollama) as an explanation provider, compared with Gemini
 - [ ] Dashboard login, before the settings screen is exposed beyond a demo
 - [ ] Parent span ids, to show the real call order on the trace screen
 - [ ] LogBERT (future work)
