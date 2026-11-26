@@ -98,7 +98,11 @@ public sealed class AnomalyMonitor(
         }
 
         var from = _nextBucket.Value;
-        var events = (await store.LoadEventsAsync(from, end, ct)).ToLookup(e => e.Application);
+        var loaded = await store.LoadEventsAsync(from, end, ct);
+        var events = loaded.ToLookup(e => e.Application);
+        // A bucket in which no service logged anything means nothing was collected (collector or demo down), not that a
+        // service went quiet; scoring it would flag every service as a volume anomaly
+        var activeBuckets = loaded.Select(e => Floor(e.Timestamp)).ToHashSet();
         var rows = new List<AnomalyScoreRow>();
 
         foreach (var (application, module) in _modules)
@@ -106,6 +110,9 @@ public sealed class AnomalyMonitor(
             var stream = events[application].ToList();
             for (var bucket = from; bucket < end; bucket += Bucket)
             {
+                if (!activeBuckets.Contains(bucket))
+                    continue;
+
                 var templates = stream.Where(e => e.Timestamp >= bucket && e.Timestamp < bucket + Bucket).Select(e => e.TemplateId).ToArray();
                 var score = module.Model.Score(templates, module.Context);
                 module.Context = module.Context.Concat(templates).TakeLast(module.Model.ContextSize).ToList();

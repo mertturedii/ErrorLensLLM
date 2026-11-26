@@ -102,5 +102,10 @@ public sealed class AnomalyMonitorTests : IAsyncLifetime
             Assert.Single(s.UnseenTemplates);
             Assert.InRange(s.DeepLogShare, 0.45, 0.55);
         });
+
+        // Third run: no service logged anything (collector or demo down); those buckets are not scored at all
+        clock.Now = t0.AddMinutes(6).AddSeconds(35);
+        await monitor.RunOnceAsync(CancellationToken.None);
+        Assert.Empty(await store.ScoresAsync(t0.AddMinutes(5).AddSeconds(30), t0.AddMinutes(7)));
     }
 }

@@ -33,16 +33,6 @@ else
         <Stat Label="Model" Value="@_models.Count.ToString()" Hint="eğitilmiş servis" />
     </div>
 
-    <section class="card">
-        <h2>Nasıl okunur</h2>
-        <div class="measure">
-            <div><strong>DeepLog</strong><div class="small secondary">LSTM, son 10 logdan bir sonrakini tahmin eder. Çubuk: kovadaki logların modelin ilk g tahmininde olmayan payı. Kesikli çizgi: eşik.</div></div>
-            <div><strong>Isolation Forest</strong><div class="small secondary">Kovadaki şablon sayımlarının ne kadar kolay yalıtıldığı (0–1). Çubuk: skor. Kesikli çizgi: eğitimdeki en yüksek skor.</div></div>
-            <div><strong>Hacim</strong><div class="small secondary">Kovadaki log sayısı. Gri bant: normal aralık, ortalama ± max(4σ, ortalamanın yarısı). Bandın dışı anomalidir.</div></div>
-        </div>
-        <p class="small muted">Üstünde üçgen olan kırmızı çubuk, o aralıkta dedektörün en az bir kovayı işaretlediğini gösterir. Bir kova, üç dedektörden biri alarm verirse anomalili sayılır.</p>
-    </section>
-
     @if (_models.Count == 0)
     {
         <div class="card empty">
